@@ -15,7 +15,7 @@ class Scenario(BaseModel):
     id: str
     title: str
     asset: str
-    change: Literal["approved", "none", "unknown"]
+    change: Literal["approved", "missing", "unapproved", "none", "unknown"]
     privileged: bool
     events: list[tuple[AuthEvent, int]] = Field(min_length=1, max_length=100)
     expected: Severity

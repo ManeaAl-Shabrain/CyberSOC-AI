@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from cybersoc.correlation import correlate, severity_for
+from cybersoc.correlation import ChangeContext, correlate, severity_for
 from cybersoc.scenarios import Scenario, context_records, evidence_for, generate_events
 from cybersoc.schemas.cases import CaseReport, TimelineEntry
 from cybersoc.schemas.events import AgentFinding, SecurityEvent, Severity
@@ -16,7 +16,7 @@ def refs(events: list[SecurityEvent] | tuple[SecurityEvent, ...]) -> list[str]:
 class Enrichment:
     records: list[SecurityEvent]
     privileged: bool
-    change: str
+    change: ChangeContext
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,8 @@ def intake(scenario: Scenario) -> list[SecurityEvent]:
 
 def enrich(scenario: Scenario) -> Enrichment:
     records = context_records(scenario)
-    return Enrichment(records, records[0].raw_data["privileged"] is True, str(records[1].raw_data["status"]))
+    change = ChangeContext.from_status(str(records[1].raw_data["status"]))
+    return Enrichment(records, records[0].raw_data["privileged"] is True, change)
 
 
 def detect(events: list[SecurityEvent]) -> tuple[SecurityEvent, ...]:
@@ -55,8 +56,8 @@ def investigate(events: list[SecurityEvent], cluster: tuple[SecurityEvent, ...],
     if cluster and context.privileged:
         findings.append(AgentFinding(agent_id="investigation", statement="Synthetic inventory marks the account as privileged.",
                                      evidence_ids=refs(context.records[:1]), confidence=1))
-    if cluster and context.change in {"approved", "none"}:
-        statement = ("The fixture lists an approved change." if context.change == "approved"
+    if cluster and context.change != ChangeContext.missing:
+        statement = ("The fixture lists an approved change." if context.change == ChangeContext.approved
                      else "The synthetic change lookup returned no matching approved change.")
         findings.append(AgentFinding(agent_id="investigation", statement=statement,
                                      evidence_ids=refs(context.records[1:]), confidence=1))
@@ -65,7 +66,7 @@ def investigate(events: list[SecurityEvent], cluster: tuple[SecurityEvent, ...],
         findings.append(AgentFinding(agent_id="investigation", statement="The fixture contains a user-reported MFA fraud event.",
                                      evidence_ids=refs(reports), confidence=1))
     limitations = ["Synthetic records cover the supplied window only. Account compromise remains unconfirmed."]
-    if context.change == "unknown":
+    if context.change == ChangeContext.missing:
         limitations.append("Change records are unavailable. Ask an analyst to verify the change window.")
     if any(event.raw_data.get("note") for event in events):
         limitations.append("Free-text log content is excluded from findings and tool inputs.")
