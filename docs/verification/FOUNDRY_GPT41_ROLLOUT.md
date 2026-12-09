@@ -15,8 +15,11 @@ The demo supports analysts triaging synthetic sign-in signals. It combines the l
 
 Each replay runs all six roles under one trace. The Foundry replay calls tool-free `cybersoc-triage` and `cybersoc-investigation`.
 The endpoint pins both versions and checks that they use the configured
-deployment before contacting the model. Malformed output and evidence IDs outside the current
-scenario stop the workflow and trigger manual review. Reporting validates the
+deployment before contacting the model. Both roles use strict structured responses and local schema
+validation. The runner can retry one recoverable failure per role. Persistent failures and invalid
+evidence IDs trigger manual review. Triage applies the validated detection outcome first, then
+privilege, approval context and correlated MFA fraud. A severity disagreement is visible in the
+attempt trace and blocks reporting unless the agent returns a valid decision on retry. Reporting validates the
 complete case, attaches the chronological timeline and marks AI findings unverified. The UI renders response text as
 plain text. Only built-in fixture fields are sent. The model has no external
 tools or write access to the simulated approval queue.
@@ -36,11 +39,12 @@ tools or write access to the simulated approval queue.
 
 Keep the competition server on loopback. For shared staging, require Entra
 authentication, restrict ingress, apply least privilege and configure rate and
-cost monitoring. Capture response duration, error class, version and evidence
-validation outcomes. Treat a failed smoke test as a deployment blocker. Keep
-the existing GPT-4.1 mini deployment and pinned version pair available for
-rollback. To rehearse with the offline dashboard, clear the Foundry endpoint
-before restarting.
+cost monitoring. Capture response duration, version, model status, token usage
+and redacted validation outcomes. Treat a failed smoke test as a deployment
+blocker. Keep version 2 of both agents available for rollback to the prior
+release. Point both version variables to `2` when restoring its application
+build. To rehearse with the offline dashboard, clear the Foundry endpoint before
+restarting.
 
 ## Presentation sequence
 

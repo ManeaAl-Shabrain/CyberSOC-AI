@@ -5,7 +5,7 @@ from threading import Lock
 
 from fastapi import APIRouter, HTTPException, Request
 
-from cybersoc.foundry_demo import FoundrySettings, run_live_case
+from cybersoc.foundry_demo import FoundryPacer, FoundrySettings, run_live_case
 from cybersoc.scenarios import synthetic_case
 
 logger = logging.getLogger(__name__)
@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 def create_foundry_router(settings: FoundrySettings | None) -> APIRouter:
     router = APIRouter(prefix="/demo/foundry")
     active_run = Lock()
+    pacer = FoundryPacer(settings.stage_delay_seconds) if settings else None
 
     @router.get("/status")
     def status():
@@ -31,7 +32,7 @@ def create_foundry_router(settings: FoundrySettings | None) -> APIRouter:
         if not active_run.acquire(blocking=False):
             raise HTTPException(429, "a Foundry replay is already running")
         try:
-            return run_live_case(settings, scenario_id)
+            return run_live_case(settings, scenario_id, pacer=pacer)
         except Exception as exc:  # noqa: BLE001 -- redact provider and contract failures
             logger.warning("Foundry synthetic replay failed (%s)", type(exc).__name__)
             raise HTTPException(502, "Foundry replay failed. Check the deployment, quota, and pinned agent versions.") from None

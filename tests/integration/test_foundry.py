@@ -20,7 +20,7 @@ def test_foundry_endpoint_accepts_fixtures_and_redacts_provider_failure(monkeypa
     settings = FoundrySettings(PROJECT, "3", "4")
     scenarios = []
 
-    def run_live_case(_settings, scenario):
+    def run_live_case(_settings, scenario, *, pacer):
         scenarios.append(scenario)
         if len(scenarios) == 1:
             raise RuntimeError("Sensitive upstream diagnostic")
@@ -48,7 +48,7 @@ def test_foundry_rejects_overlapping_replays(monkeypatch):
     running = Event()
     finish = Event()
 
-    def run_live_case(_settings, scenario):
+    def run_live_case(_settings, scenario, *, pacer):
         running.set()
         assert finish.wait(timeout=5)
         return {"scenario": scenario}
